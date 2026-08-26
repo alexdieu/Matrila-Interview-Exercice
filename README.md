@@ -278,7 +278,6 @@ tests/
   test_generators.py     G1/G2/G3 hors ligne (mock http)
   test_verify.py         vérificateur, incluant la fixture maisonportelada
 
-DECISIONS.md            journal d'arbitrage, une entrée par choix non évident
 data/
   entreprises_exercice_matrila.csv    500 lignes d'entrée
 out/                                  fichiers produits (gitignoré, hors archive)
