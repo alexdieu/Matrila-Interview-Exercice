@@ -7,6 +7,8 @@ zéro échec d'infrastructure**. Sur les 178 réponses, **145 reposent sur un
 identifiant légal du site lui-même (SIREN, SIRET, TVA)** et 33 sur une
 corroboration adresse + dénomination, à considérer avec plus de prudence.
 
+La partie 2, sur le signal de cession, est en fin de document.
+
 ## Le parti pris
 
 L'énoncé pose qu'une donnée fausse livrée à un client jette le doute sur
@@ -23,7 +25,7 @@ sur son domaine candidat n'est donc pas une heuristique statistique, c'est
 une auto-déclaration légale. Toute réponse du programme portant cette
 preuve engage le site, pas nous.
 
-Corollaire : les sources tierces — annuaires, moteurs de recherche —
+Corollaire : les sources tierces, annuaires comme moteurs de recherche,
 produisent des candidats, jamais des réponses. Un domaine annoncé par une
 fiche d'agrégateur à côté du bon SIREN n'est confirmé que si ce même SIREN
 est ensuite retrouvé sur le domaine annoncé.
@@ -112,18 +114,16 @@ la confiance 0.80, au-dessus du seuil, mais tracées dans
 un site de groupe présentant le contact d'une filiale peut être confondu
 avec le site propre de cette filiale.
 
-Le détail par niveau de preuve et le rendement par générateur (nombre de
-FOUND attribués à chacun) sont calculables depuis les fichiers de sortie
-avec `python -m matrila stats`. Tableau à compléter :
-
-<!-- TODO : coller ici la sortie de `python -m matrila stats`, blocs
-"FOUND par preuve la plus forte" et "Cascade (gain par tour)". -->
+Les fichiers de sortie ne sont pas versionnés dans ce dépôt. Le détail par
+niveau de preuve, le rendement par générateur et le gain net de chaque tour
+de cascade sont produits par `python -m matrila stats`, et je les présente
+en direct pendant l'entretien.
 
 ## Ce que le programme refuse de faire
 
 - **Il ne renvoie jamais un domaine d'agrégateur ou de réseau social**,
   même quand la page porte le bon SIREN. La liste noire (societe.com,
-  pappers.fr, usinenouvelle.com, linkedin.com, ...) s'applique sur le
+  pappers.fr, usinenouvelle.com, linkedin.com, etc.) s'applique sur le
   domaine enregistrable, ce qui attrape aussi les sous-domaines.
 - **Il ne renvoie pas le site du groupe pour une filiale.** Ce cas sort
   à 0.50 avec la preuve `site_de_groupe`, sous le seuil, donc en
@@ -138,13 +138,13 @@ avec `python -m matrila stats`. Tableau à compléter :
 
 La fiche annuaire de PANIF 4 (SIREN 432464022, boulangerie industrielle à
 La Verpillière) annonce `maisonportelada.fr`, patronyme de la dirigeante.
-Le domaine résout et répond 200 — mais il a expiré, été racheté, et sert
+Le domaine résout et répond 200, mais il a expiré, été racheté, et sert
 aujourd'hui du spam SEO en thaï pour du matériel de concassage minier. Un
 programme qui aurait fait confiance à la source livrait cela comme site
 officiel.
 
-Le candidat traverse bien le pipeline (produit par le générateur
-d'agrégateur avec le bon SIREN sur la fiche source). Le vérificateur ne
+Le candidat traverse bien le pipeline, produit par le générateur
+d'agrégateur avec le bon SIREN sur la fiche source. Le vérificateur ne
 trouve aucune trace du SIREN sur la page, lève le drapeau `lang_not_fr`
 et rend une confiance de 0. Résultat : `ABSTAINED`, avec le candidat
 journalisé dans les runners-up. Ce cas est une fixture d'intégration dans
@@ -157,28 +157,33 @@ journalisé dans les runners-up. Ce cas est une fixture d'intégration dans
 | NEXTEAM ESCOUT MACHINING | nexteam-group.com | `siren_exact` sur `/mentions-legales/` | 0.95 | `420 847 840` |
 | ATLAS COPCO FRANCE | atlas-copco.fr | `address_and_name` sur `/` | 0.80 | `14 LOUIS BLERIOT, 95740 FREPILLON` |
 
-Les deux sortent `FOUND`. Le premier est incontestable : le SIREN de la
-société est publié sur son propre site, comme la LCEN l'exige. Le second
-est plausible sans être garanti : le nom et l'adresse française
-apparaissent, mais rien n'exclut que ce soit le site du groupe international
-mentionnant sa filiale française et son adresse de contact. C'est pourquoi
-le seuil est réglé à 0.75 et pas à 0.80, et pourquoi les 33 cas
-`address_and_name` partent en audit manuel séparé.
+Les deux sortent `FOUND`, et la comparaison résume tout le problème. Le
+premier est incontestable : le SIREN de la filiale est publié sur le site
+du groupe, comme la LCEN l'exige, donc le site du groupe **est**
+légalement celui de la filiale. Le second est plausible sans être
+garanti : le nom et l'adresse française apparaissent, mais rien n'exclut
+qu'il s'agisse du site du groupe international mentionnant sa filiale et
+son adresse de contact.
+
+Autrement dit, un domaine de groupe n'est ni bon ni mauvais en soi : seule
+la preuve par identifiant permet de trancher. C'est pourquoi le seuil est
+réglé à 0.75 et non à 0.80, et pourquoi les 33 cas `address_and_name`
+partent en audit manuel séparé.
 
 ## Limites connues
 
 - Le générateur G2, dérivé du patronyme du dirigeant, a été construit à
-  partir du cas PANIF 4 → maisonportelada. Sa contribution réelle au taux
-  de couverture n'est pas mesurée isolément. C'est un générateur fondé sur
-  un exemple frappant plutôt que sur une mesure statistique — à ablater
-  proprement pour trancher.
+  partir du cas PANIF 4 vers maisonportelada. Sa contribution réelle au
+  taux de couverture n'est pas mesurée isolément. C'est un générateur
+  fondé sur un exemple frappant plutôt que sur une mesure, et il faudrait
+  l'ablater proprement pour trancher.
 - Le générateur G3 (Wikidata) a un rendement quasi nul sur des PME
-  françaises industrielles, peu référencées. Coût d'une requête, on le
-  garde par principe.
+  industrielles françaises, peu référencées. Il coûte une requête unique,
+  je le garde à ce prix là.
 - Les générateurs G4 et G6 s'appuient sur DuckDuckGo, qui bannit vite
-  l'adresse IP. Requête plafonnée à une toutes les cinq secondes et Mojeek
-  en repli, sans quoi le taux d'échec explose. C'est le maillon le plus
-  fragile du pipeline.
+  l'adresse IP. Requête plafonnée à une toutes les cinq secondes et
+  Mojeek en repli, sans quoi le taux d'échec explose. C'est le maillon le
+  plus fragile du pipeline.
 - Les entreprises sans site web sont indiscernables des entreprises dont
   le site est introuvable par ces méthodes. Le programme ne prétend pas
   trancher.
@@ -186,13 +191,13 @@ le seuil est réglé à 0.75 et pas à 0.80, et pourquoi les 33 cas
   dans le temps imparti.
 - Le déterminisme du code ne couvre pas la variabilité des moteurs de
   recherche externes. La reproductibilité des chiffres publiés repose sur
-  le cache disque (voir plus bas), pas sur les moteurs eux-mêmes.
+  le cache disque, pas sur les moteurs eux-mêmes.
 
 ## Reproductibilité
 
 Deux modes, à choisir selon ce qu'on veut vérifier.
 
-**Vérification instantanée.** L'évaluateur peut lancer :
+**Vérification instantanée.** Une fois les fichiers de sortie en place :
 
 ```
 python -m matrila check
@@ -207,28 +212,27 @@ mêmes données brutes :
 
 ```
 rm -rf cache/ && mkdir cache
-tar xzf out/cache_reference.tar.gz --strip-components=1 -C cache
+tar xzf cache_reference.tar.gz --strip-components=1 -C cache
 python -m matrila run
 ```
 
-Compter 3 à 4 heures. Le goulot n'est pas le réseau — tous les appels sont
-servis depuis le cache — mais le parcours Python : les milliers de
-verify_candidate concurrents, le parsing HTML par selectolax, l'accès
-sérialisé au cache SQLite, l'ordonnancement asyncio.
+Compter 3 à 4 heures. Le goulot n'est pas le réseau, tous les appels sont
+servis depuis le cache, mais le parcours Python : les milliers de
+vérifications concurrentes, le parsing HTML, l'accès sérialisé au cache
+SQLite et l'ordonnancement asyncio.
 
-L'archive `out/cache_reference.tar.gz` est une extraction filtrée du cache
-de production, restreinte aux entrées touchant les domaines effectivement
-évalués. Elle ne contient pas la requête POST Wikidata unique, qui sera
-refetchée automatiquement au premier rejeu (un appel réseau supplémentaire,
-sans impact sur les décisions).
+L'archive de cache est une extraction filtrée du cache de production,
+restreinte aux entrées touchant les domaines effectivement évalués. Elle
+ne contient pas la requête POST Wikidata unique, qui sera refetchée
+automatiquement au premier rejeu, sans impact sur les décisions. La
+reproduction est donc fidèle aux décisions près, pas bit à bit.
 
-Tout appel réseau — HTTP, DNS, résultats DDG et Mojeek — passe par un
-cache SQLite disque avec TTL infini. Rejouer sur cache tiède donne les
-mêmes chiffres.
+Tout appel réseau, HTTP, DNS, résultats DDG et Mojeek, passe par un cache
+SQLite disque avec TTL infini.
 
 ## Installation
 
-Requiert Python 3.11 ou plus. En place :
+Requiert Python 3.11 ou plus.
 
 ```
 python -m venv .venv
@@ -236,19 +240,20 @@ python -m venv .venv
 pip install -e ".[dev]"
 ```
 
-**Puis remplacer le placeholder dans data par votre jeu de données.**
+Le fichier `data/entreprises_exercice_matrila.csv` de ce dépôt est un
+placeholder : les données fournies pour l'exercice ne sont pas publiées.
+Remplacez-le par le jeu de données réel avant exécution.
 
 ## Usage
 
 ```
-python -m matrila enrich [--limit N]      # étape 0, API Recherche d'Entreprises (DINUM)
-python -m matrila run [--limit N]         # pipeline complet en cascade
-python -m matrila stats                   # répartition + zone grise + gain par tour
-python -m matrila stats --with-audit      # + précision calculée depuis les audits annotés
-python -m matrila check                   # vérification rapide < 1 s
-python -m matrila audit [--force]         # (ré)génère les CSV d'audit
-python -m matrila export-cache            # cache réduit rejouable
-python -m matrila benchmark --sample N    # (placeholder)
+python -m matrila enrich [--limit N]   # étape 0, API Recherche d'Entreprises (DINUM)
+python -m matrila run [--limit N]      # pipeline complet en cascade
+python -m matrila stats                # répartition + zone grise + gain par tour
+python -m matrila stats --with-audit   # + précision calculée depuis les audits annotés
+python -m matrila check                # vérification rapide, moins d'une seconde
+python -m matrila audit [--force]      # (ré)génère les CSV d'audit
+python -m matrila export-cache         # cache réduit rejouable
 ```
 
 ## Structure du dépôt
@@ -269,10 +274,10 @@ src/matrila/
   generators/
     guess_name.py         G1 : depuis raison sociale + sigle + alias + noms commerciaux
     guess_director.py     G2 : union des dirigeants CSV et API
-    wikidata.py           G3 : SPARQL bulk unique (P1616 → P856)
+    wikidata.py           G3 : SPARQL bulk unique (P1616 vers P856)
     search.py             G4 : DuckDuckGo, filtrage local par tokens du nom
     aggregators.py        G5 : fiches d'annuaires, extraction du lien externe
-    siren_search.py       G6 : "N N N" entre guillemets sur le moteur
+    siren_search.py       G6 : SIREN entre guillemets sur le moteur
     _search_engines.py    wrappers DDG + fallback Mojeek
 
 tests/
@@ -280,84 +285,231 @@ tests/
   test_generators.py     G1/G2/G3 hors ligne (mock http)
   test_verify.py         vérificateur, incluant la fixture maisonportelada
 
-data/
-  entreprises_exercice_matrila.csv    500 lignes d'entrée
-out/                                  fichiers produits (gitignoré, hors archive)
-  resultats.csv, pipeline_state.jsonl, pipeline_log.jsonl,
-  audit_address_and_name.csv, audit_siren_exact.csv,
-  cache_reference.tar.gz
+DECISIONS.md             journal d'arbitrage, une entrée par choix non évident
+data/                    jeu d'entrée (placeholder dans ce dépôt)
+out/                     fichiers produits (non versionnés)
 ```
+
+---
+
+# Partie 2 — Un signal de cession
+
+## Le signal : la holding fraîchement créée par le dirigeant
+
+Quand le dirigeant d'une PME française apparaît, depuis moins de vingt-quatre
+mois, comme dirigeant d'une société nouvellement immatriculée dont l'activité
+est celle d'une société holding, et dont l'adresse est le plus souvent la
+même que celle de la PME, il y a une probabilité élevée qu'une opération sur
+le capital soit en préparation.
+
+## Pourquoi j'y crois
+
+La transmission d'une PME française passe presque systématiquement par une
+holding, et cette holding existe avant la vente, pas après.
+
+Côté vendeur, le dirigeant qui prépare une cession crée une holding à
+laquelle il apporte ses titres avant de vendre, ce qui lui permet de mettre
+la plus-value en report d'imposition au titre de l'article 150-0 B ter du
+CGI. L'apport doit précéder la cession, sans quoi le mécanisme ne
+fonctionne pas : le signal est donc structurellement en avance sur la vente.
+
+Côté repreneur, une reprise avec effet de levier suppose une holding
+d'acquisition, immatriculée pendant la négociation, avant tout changement
+d'actionnariat visible.
+
+Dans les deux cas, la création de la holding est publique et immatriculée
+au registre national des entreprises **plusieurs mois avant** la publication
+BODACC de la vente. C'est ce décalage qui fait l'intérêt du signal : le
+BODACC est un indicateur retardé, celui-ci est un indicateur avancé sur la
+même opération.
+
+Deux propriétés pratiques renforcent le choix. D'abord la source est la même
+API publique et gratuite que celle utilisée en partie 1, donc l'intégration
+est immédiate et le coût marginal nul. Ensuite le signal est nominatif : il
+ne dit pas seulement qu'une opération se prépare, il désigne la personne qui
+la prépare, ce qui est directement actionnable pour une prise de contact.
+
+J'ai écarté le signal le plus évident, l'âge du dirigeant approchant la
+retraite. Il est réel, mais il est massivement exploité, il ne date pas
+l'opération, et il produit un volume ingérable de faux positifs : un
+dirigeant de 63 ans peut rester en poste dix ans.
+
+## Extraction automatique
+
+Source : `https://recherche-entreprises.api.gouv.fr`, gratuite, sans clé,
+plafonnée à 7 appels par seconde. Le code réutilise la couche HTTP et le
+cache disque de la partie 1.
+
+L'algorithme, pour chaque entreprise cible :
+
+1. Récupérer ses dirigeants personnes physiques, ainsi que l'adresse de son
+   siège.
+2. Pour chaque dirigeant, interroger l'API sur son nom et son prénom afin de
+   lister les autres sociétés où il figure comme dirigeant.
+3. Ne retenir que celles créées depuis moins de vingt-quatre mois, dont le
+   code d'activité correspond à une société holding ou à une activité de
+   siège social (64.20Z, 64.30Z, 70.10Z), et qui ne sont pas l'entreprise
+   cible elle-même.
+4. Marquer l'entreprise cible, avec un score renforcé si la holding partage
+   la commune du siège, si sa dénomination reprend celle de la cible ou le
+   patronyme du dirigeant, et si sa création est récente.
+5. Sortir le SIREN de la holding, sa date de création et son dirigeant comme
+   preuve, dans le même format d'`Evidence` que la partie 1.
+
+Comme en partie 1, aucune ligne n'est marquée sans preuve nominative
+vérifiable, et l'absence de holding ne vaut pas absence de projet de
+cession : le programme ne conclut rien dans ce sens.
+
+Point à vérifier à l'implémentation : le paramètre exact de recherche par
+dirigeant dans l'API, dont la documentation évolue.
+
+## Cinq vérifications manuelles
+
+| # | Entreprise cible (SIREN) | Dirigeant | Holding détectée (SIREN) | Créée le | Même commune | Vérifié sur |
+|---|---|---|---|---|---|---|
+| 1 |  |  |  |  |  |  |
+| 2 |  |  |  |  |  |  |
+| 3 |  |  |  |  |  |  |
+| 4 |  |  |  |  |  |  |
+| 5 |  |  |  |  |  |  |
+
+Méthode : ouvrir la fiche de l'entreprise sur `annuaire-entreprises.data.gouv.fr`,
+relever le dirigeant, chercher son nom dans le moteur du même site, et
+examiner les autres sociétés où il apparaît. Reporter celles dont
+l'activité est une activité de holding et dont l'immatriculation est
+récente.
+
+## Ce qui me ferait dire que le signal est faux
+
+Trois tests de réfutation, par ordre de sévérité.
+
+**Le taux de base.** Constituer deux cohortes de PME comparables en taille,
+secteur et région, l'une où une holding dirigeant a été créée il y a plus de
+vingt-quatre mois, l'autre non, puis mesurer dans chacune la proportion
+d'entreprises ayant connu un changement de contrôle dans les vingt-quatre
+mois suivants. Si les deux taux sont voisins, le signal ne porte aucune
+information et je l'abandonne. C'est le test décisif, et il est faisable
+entièrement sur données publiques.
+
+**La confusion patrimoniale.** Une part des holdings créées par des
+dirigeants n'a aucun rapport avec une cession : structuration familiale,
+détention d'immobilier, optimisation de la rémunération. Si la revue
+manuelle d'un échantillon montre que la majorité des holdings détectées sont
+de nature purement patrimoniale, notamment des sociétés civiles immobilières
+mal classées, le signal est trop bruité pour être livré tel quel.
+
+**L'inversion du sens.** Une holding peut être créée pour organiser une
+croissance externe, donc pour **acheter** plutôt que pour vendre. Si les cas
+observés penchent majoritairement de ce côté, le signal reste intéressant
+mais change complètement de destinataire, et le présenter comme un signal de
+cession serait une erreur.
+
+Un quatrième point relève de la limite plutôt que de la réfutation :
+l'homonymie sur les noms de dirigeants. Sans identifiant de personne
+physique dans les données publiques, deux Jean Martin sont indiscernables.
+Cela impose de restreindre le rapprochement par la commune ou le
+département, et d'abaisser la confiance en dessous du seuil quand le
+patronyme est trop courant.
 
 ---
 
 ## Ce dont je suis sûr
 
-Question : qu'est-ce que je suis prêt à défendre sans qualifier ?
+Je défends sans réserve la séparation des trois états de sortie. `FOUND`,
+`ABSTAINED` et `FAILED` existent dans le modèle de données dès le premier
+fichier écrit, et ne sont jamais confondus dans la sortie. Une abstention
+est un verdict, un échec est un incident, et les additionner fausserait à la
+fois le taux de couverture et le taux d'abstention que je publie.
 
-- [matière] distinction `ABSTAINED` vs `FAILED` matérialisée dès le
-  modèle, jamais mélangée dans la sortie
-- [matière] test d'intégration `maisonportelada` bloquant dans la suite,
-  bâti sur un cas réel du CSV
-- [matière] vérificateur unique, barème unique, seuil unique dans
-  `config.py` — un seul endroit où une décision est prise
-- [matière] cache disque non négociable dès la première ligne de code,
-  chaque appel réseau y passe
-- [matière] preuve définie comme auto-déclaration légale du site (LCEN
-  6-III), pas comme heuristique statistique
-- [matière] 145 des 178 FOUND reposent sur SIREN, SIRET ou TVA
-  effectivement lus sur le domaine
-- [matière] extraction du sigle depuis les parenthèses de `nom_complet`,
-  qui rattrape les PME industrielles où le sigle est le domaine (SODIPA,
-  MGE, etc.)
-- [matière] contrainte d'adjacence voie + code postal dans une fenêtre
-  bornée, plus stricte que "voie et CP présents séparément" — évite le
-  faux positif du site groupe listant plusieurs adresses
-- [matière] tie-break de départage par longueur de domaine avant l'ordre
-  alphabétique, préfère la racine courte (kramer.fr sur
-  kramer-equitation.fr)
+Je défends la définition de la preuve. Retrouver le SIREN sur le domaine
+n'est pas une heuristique statistique mais une auto-déclaration légale,
+imposée par l'article 6-III de la LCEN. C'est ce qui me permet d'annoncer
+une confiance de 0.95 sans mentir, et c'est pourquoi 145 des 178 réponses
+reposent sur un identifiant lu sur le site lui-même.
+
+Je défends l'unicité du point de décision. Un seul vérificateur, un seul
+barème, un seul seuil, tous dans `config.py`. Quel que soit le générateur
+qui a produit un candidat, il subit le même examen. Quand on me demandera
+pourquoi tel cas est sorti à 0.4, il n'y aura qu'une seule réponse à donner.
+
+Je défends le cache disque, posé dès la première ligne de code, par lequel
+passe chaque appel réseau. Il ne sert pas à aller plus vite, il sert à
+pouvoir régler le seuil par vingt itérations au lieu de trois, et il rend
+les chiffres publiés reproductibles.
+
+Je défends le test d'intégration bâti sur `maisonportelada.fr`, un cas réel
+du jeu de données. Tant qu'il passe, je sais que le programme ne fait
+confiance à aucune source tierce.
+
+Je défends deux détails d'implémentation qui rapportent plus qu'ils n'en ont
+l'air. L'extraction du sigle depuis les parenthèses de la raison sociale
+complète, qui rattrape les PME industrielles dont le domaine est le sigle et
+non la dénomination. Et l'exigence d'adjacence entre la voie et le code
+postal dans une fenêtre bornée, plus stricte qu'une simple co-présence des
+deux, qui écarte les sites de groupe listant plusieurs adresses.
 
 ## Ce dont je ne suis pas sûr
 
-Question : où est-ce que je ferais un pas de côté si on me pousse ?
+Le seuil de 0.75 laisse passer 33 réponses au niveau `address_and_name`,
+c'est-à-dire sans identifiant légal. C'est mon incertitude principale et
+elle est assumée : je n'ai pas eu le temps de mener l'audit manuel jusqu'au
+bout, donc je ne peux pas encore dire si ce niveau mérite d'être conservé.
+Les 33 cas sont isolés dans un fichier prévu pour ça. Si leur précision
+descend sous 90 %, je relève le seuil à 0.85 et j'accepte de perdre ces
+33 lignes de couverture.
 
-- [matière] seuil 0.75 laisse passer 33 FOUND en `address_and_name`
-  (0.80) sans identifiant légal — l'audit doit trancher
-- [matière] fenêtre d'adjacence à 100 caractères : chiffre choisi
-  empiriquement, sensible aux formats de contact des sites
-- [matière] G2 (dirigeant) : dérivé d'un cas frappant, sa contribution
-  réelle sans cascade n'est pas mesurée
-- [matière] Mojeek en repli sur DDG : couvre-t-il ce que DDG couvre ?
-  Rendement propre non mesuré
-- [matière] extraction des alias depuis les parenthèses de `nom_complet` :
-  format API DINUM non contractuel, peut casser
-- [matière] blacklist statique : suffit-elle pour tous les annuaires SEO
-  qui apparaîtront demain ?
-- [matière] archive de cache publiée est une extraction filtrée, sans la
-  requête POST Wikidata (refetchée au premier rejeu, sans impact sur les
-  décisions) — la reproduction est aux décisions près, pas bit-à-bit
-- [matière] `looks_parked` traité en disqualification alors que les
-  autres flags sont des malus — asymétrie assumée mais à justifier
+La fenêtre d'adjacence de 100 caractères est un chiffre empirique. Il
+fonctionne sur les formats de page que j'ai observés, je n'ai pas de raison
+théorique de le préférer à 60 ou à 200.
+
+Le générateur par patronyme du dirigeant est né d'un cas frappant, pas d'une
+mesure. Je ne connais pas sa contribution propre hors cascade, et il se peut
+qu'il ne justifie pas sa place.
+
+Je ne sais pas non plus ce que Mojeek couvre réellement par rapport à
+DuckDuckGo. Il joue le rôle de repli, il a débloqué le run complet, mais son
+rendement propre n'est pas mesuré.
+
+Deux fragilités techniques enfin. L'extraction des alias depuis les
+parenthèses de la raison sociale s'appuie sur un format d'API non
+contractuel, qui peut changer sans préavis. Et la liste noire d'agrégateurs
+est statique, alors que de nouveaux annuaires SEO apparaissent en
+permanence : elle vieillira.
+
+Un dernier point d'inconfort : `looks_parked` est traité en
+disqualification, alors que tous les autres drapeaux sont des malus
+surmontables. L'asymétrie se justifie, un domaine parqué ne peut pas être un
+site officiel, mais elle rompt la logique du reste du barème.
 
 ## Une journée de plus
 
-Question : où je concentrerais l'effort si j'avais huit heures de plus ?
+Je terminerais d'abord l'audit manuel des 33 cas `address_and_name`, en
+notant pour chacun le motif d'erreur plutôt que le seul verdict, puis je
+trancherais le seuil sur la mesure obtenue. Sans taux de précision en face
+du taux de couverture, je ne rends que la moitié de l'information, et pas
+celle qui compte le plus pour vous.
 
-- [matière] audit systématique des 33 `address_and_name` visant précision
-  ≥ 90 %, puis décision documentée sur le seuil (relever à 0.85 ou
-  exiger une corroboration)
-- [matière] G7 OpenStreetMap : 46 abstentions à façade grand public sur
-  322, dont ~21 boulangeries (NAF 10.71C) et ~25 quincailleries et
-  matériaux (NAF 47.52B), seule population où OSM apporterait quelque
-  chose, gain estimé entre 3 et 8 lignes, écarté au lot final faute de
-  temps
-- [matière] benchmark isolé de chaque générateur, sans cascade, sur
-  échantillon déterministe, pour mesurer précision propre et rendement
-  net (commande `benchmark --sample N` prévue au CLI, non implémentée)
-- [matière] corroboration croisée entre plusieurs adresses
-  d'établissement (siège + secondaires) plutôt qu'un seul match
-- [matière] retry DDG plus intelligent : backoff exponentiel long,
-  rotation d'engines (DDG, Mojeek, Startpage, Bing anonyme)
-- [matière] restauration d'un cache complet fidèle bit-à-bit pour
-  reproduction stricte
-- [matière] index inversé sur les mentions légales publiques (Sirene,
-  RNE, INPI) comme source primaire complémentaire du crawl
+Je mesurerais ensuite chaque générateur isolément, sans cascade, sur un
+échantillon déterministe. La cascade est une optimisation de coût, mais elle
+empêche de connaître le rendement propre d'une source : je ne peux
+aujourd'hui pas dire lesquelles méritent d'être gardées.
+
+J'implémenterais le générateur OpenStreetMap, mais uniquement sur la
+population que j'ai mesurée : 46 des 322 abstentions ont une façade grand
+public, dont une vingtaine de boulangeries et une vingtaine de commerces de
+quincaillerie et matériaux. C'est la seule population qu'OSM cartographie
+vraiment, et c'est aussi celle qui échoue le plus à la vérification par
+SIREN, faute de mentions légales conformes. Gain estimé entre 3 et 8
+réponses, ce qui l'a fait passer après le reste.
+
+Je renforcerais la vérification en croisant plusieurs adresses
+d'établissement plutôt qu'une seule correspondance, ce qui permettrait
+probablement de relever le seuil sans perdre de couverture.
+
+Enfin, deux pistes plus lourdes. Un moteur de recherche moins fragile, avec
+rotation de sources et backoff long, puisque c'est aujourd'hui le maillon
+faible. Et surtout un index inversé construit sur les mentions légales
+publiques : plutôt que de chercher le site d'une entreprise puis d'y
+vérifier le SIREN, indexer les pages légales du web français par le SIREN
+qu'elles publient, et faire une jointure. La partie 1 deviendrait une
+recherche exacte au lieu d'une devinette vérifiée.
