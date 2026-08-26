@@ -1,0 +1,16 @@
+pyproject.toml
+src/matrila/__init__.py
+src/matrila/__main__.py
+src/matrila/cache.py
+src/matrila/cli.py
+src/matrila/config.py
+src/matrila/http.py
+src/matrila/models.py
+src/matrila/normalize.py
+src/matrila.egg-info/PKG-INFO
+src/matrila.egg-info/SOURCES.txt
+src/matrila.egg-info/dependency_links.txt
+src/matrila.egg-info/requires.txt
+src/matrila.egg-info/top_level.txt
+src/matrila/generators/__init__.py
+tests/test_normalize.py
