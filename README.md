@@ -236,6 +236,8 @@ python -m venv .venv
 pip install -e ".[dev]"
 ```
 
+Puis remplacer le placeholder dans data par votre jeu de données.
+
 ## Usage
 
 ```
