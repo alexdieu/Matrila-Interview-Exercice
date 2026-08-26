@@ -367,11 +367,7 @@ dirigeant dans l'API, dont la documentation évolue.
 
 | # | Entreprise cible (SIREN) | Dirigeant | Holding détectée (SIREN) | Créée le | Même commune | Vérifié sur |
 |---|---|---|---|---|---|---|
-| 1 | 817759558 | Frederic, Paul BUTTIN | 843953357 |  15 décembre 2018 | Oui | Yes |
-| 2 | 388237331 | Hubert GARIN | 330527078 | 20 juillet 1965  | Non  | Oui |
-| 3 | 301852026 | Christophe, Roger THOMAS | 343294195 | 1 janvier 1988 | Oui | Oui |
-| 4 | 404968190 | Charles, Pierre, Jacques, Marie YVON | 883166100 | 1 mai 2020 | Oui | Oui |
-| 5 | 493378038 | Catherine JATTEAU (CISTERNE) | 493389670 | 27 novembre 2006 | Oui | Oui |
+*confidentiel, sera révélé à l'entretien*
 
 Méthode : ouvrir la fiche de l'entreprise sur `annuaire-entreprises.data.gouv.fr`,
 relever le dirigeant, chercher son nom dans le moteur du même site, et
